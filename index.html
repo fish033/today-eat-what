@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F2600C">
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@400;500;700;900&display=swap">
+<title>今天吃什么 · 实时版</title>
+<style>
+  :root{
+    --bg:#FBF3EA; --card:#FFFFFF; --ink:#2E2018; --sub:#9A8474;
+    --orange:#F2600C; --orange2:#FF8A3D; --orange-soft:#FFEDE0;
+    --green:#1F9D55; --green2:#34C77B; --green-soft:#E6F8EE;
+    --red:#E5484D; --blue:#2F80ED; --blue-soft:#E8F1FE; --gold:#E8930C;
+    --line:#F0E2D2; --shadow:0 6px 24px rgba(150,90,30,.08); --shadow-lg:0 14px 40px rgba(150,90,30,.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent;}
+  html{scroll-behavior:smooth;}
+  ::selection{background:var(--orange-soft); color:var(--orange);}
+  body{background:radial-gradient(1100px 560px at 50% -12%,#FFF7EE,transparent),linear-gradient(180deg,#FBF3EA,#F6EADB); background-attachment:fixed; color:var(--ink); font-family:"Noto Sans SC",-apple-system,"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif; font-size:15px; line-height:1.6; padding-bottom:64px; -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:560px; margin:0 auto; padding:0 15px;}
+  header{padding:26px 2px 12px;}
+  header h1{font-size:27px; font-weight:900; letter-spacing:.5px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
+  header h1 span{font-size:12px!important; font-weight:700; color:#fff!important; background:linear-gradient(135deg,var(--orange2),var(--orange)); padding:3px 10px; border-radius:999px; letter-spacing:1px; box-shadow:0 4px 12px rgba(242,96,12,.3);}
+  header .date{color:var(--sub); font-size:12.5px; margin-top:7px; font-weight:500;}
+  .tabs{position:sticky; top:0; z-index:20; background:rgba(251,243,234,.82); backdrop-filter:saturate(1.4) blur(12px); -webkit-backdrop-filter:saturate(1.4) blur(12px); display:flex; gap:7px; padding:11px 0; border-bottom:1px solid var(--line);}
+  .tabs button{flex:1; border:1px solid var(--line); background:var(--card); color:var(--sub); padding:10px 0; border-radius:14px; font-size:14px; cursor:pointer; font-weight:700; transition:all .18s;}
+  .tabs button.on{background:linear-gradient(135deg,var(--orange2),var(--orange)); border-color:transparent; color:#fff; box-shadow:0 6px 16px rgba(242,96,12,.3);}
+  .panel{background:var(--card); border:1px solid rgba(240,226,210,.7); border-radius:20px; box-shadow:var(--shadow); padding:16px; margin-top:13px;}
+  .panel h3{font-size:13.5px; color:var(--ink); margin-bottom:11px; font-weight:700; letter-spacing:.3px;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .grouplabel{width:100%; font-size:12px; color:var(--sub); margin-top:11px; margin-bottom:1px; font-weight:700; letter-spacing:.5px; display:flex; align-items:center; gap:6px;}
+  .grouplabel::before{content:""; width:4px; height:13px; border-radius:3px; background:linear-gradient(180deg,var(--orange2),var(--orange));}
+  .chip{border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:999px; padding:8px 14px; font-size:14px; cursor:pointer; user-select:none; transition:transform .15s,box-shadow .15s,background .15s,color .15s,border-color .15s; box-shadow:0 1px 2px rgba(150,90,30,.04);}
+  .chip:hover{border-color:var(--orange2); transform:translateY(-1px);}
+  .chip:active{transform:scale(.95);}
+  .chip.on{background:linear-gradient(135deg,var(--orange2),var(--orange)); border-color:transparent; color:#fff; font-weight:700; box-shadow:0 5px 14px rgba(242,96,12,.3);}
+  .chip.green.on{background:linear-gradient(135deg,var(--green2),var(--green)); border-color:transparent; color:#fff; box-shadow:0 5px 14px rgba(31,157,85,.28);}
+  .wxchip{display:inline-flex; align-items:center; gap:6px; background:var(--orange-soft); border-radius:999px; padding:7px 14px; font-size:13px; color:var(--orange); font-weight:700;}
+  .wxchip button{border:none; background:none; cursor:pointer; font-size:15px; color:var(--orange); line-height:1;}
+  .wxchip.blue{background:var(--blue-soft); color:var(--blue);}
+  .wxchip.blue button{color:var(--blue);}
+  .cta{width:100%; margin-top:16px; border:none; border-radius:16px; cursor:pointer; background:linear-gradient(135deg,#FF8A3D,#F2600C); color:#fff; font-size:18px; font-weight:900; padding:15px 0; letter-spacing:3px; box-shadow:0 10px 26px rgba(242,96,12,.4); transition:transform .12s,box-shadow .12s;}
+  .cta:hover{box-shadow:0 12px 30px rgba(242,96,12,.48);}
+  .cta:active{transform:scale(.98);}
+  .cta2{width:100%; margin-top:10px; border:1.5px dashed var(--orange2); border-radius:16px; cursor:pointer; background:#fff; color:var(--orange); font-size:15px; font-weight:700; padding:12px 0; transition:background .15s;}
+  .cta2:hover{background:var(--orange-soft);}
+  .result{margin-top:18px;}
+  @keyframes fadeUp{from{opacity:0; transform:translateY(12px);}to{opacity:1; transform:translateY(0);}}
+  .topcard{background:linear-gradient(160deg,#FFF8F0,#FFE7D2); border:1.5px solid rgba(242,96,12,.3); border-radius:22px; padding:20px 18px; box-shadow:var(--shadow-lg); animation:fadeUp .38s ease;}
+  .topcard .badge{font-size:12px; color:#fff; background:linear-gradient(135deg,var(--orange2),var(--orange)); border-radius:999px; padding:3px 12px; font-weight:700; box-shadow:0 4px 10px rgba(242,96,12,.28);}
+  .srcbadge{font-size:11px; border-radius:999px; padding:3px 10px; margin-left:6px; font-weight:700; background:var(--blue-soft); color:var(--blue);}
+  .srcbadge.cur{background:var(--green-soft); color:var(--green);}
+  .topcard h2{font-size:23px; font-weight:900; margin:11px 0 3px; letter-spacing:.3px;}
+  .meta{font-size:12.5px; color:var(--sub); display:flex; flex-wrap:wrap; gap:7px 12px; margin:6px 0 10px; align-items:center;}
+  .meta b{color:var(--green); font-weight:700;}
+  .meta .dist{color:var(--blue); font-weight:700;}
+  .desc{font-size:14px; margin-bottom:10px; color:#5A4636;}
+  .dishes{font-size:13px; background:var(--green-soft); color:var(--green); border-left:3px solid var(--green); border-radius:10px; padding:8px 12px; margin-bottom:8px; font-weight:700;}
+  .rating{font-size:13px; background:#FFF6DE; color:var(--gold); border-left:3px solid var(--gold); border-radius:10px; padding:8px 12px; margin-bottom:8px; font-weight:700;}
+  .reason{font-size:13px; background:rgba(255,255,255,.75); border-radius:12px; padding:10px 12px; color:#7C4A12; border:1px dashed rgba(242,96,12,.4); line-height:1.65;}
+  .note{font-size:12px; color:var(--red); margin-top:8px;}
+  .btnrow{display:flex; gap:8px; margin-top:14px;}
+  .btnrow button{flex:1; border-radius:13px; padding:11px 0; font-size:14px; font-weight:700; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); transition:transform .12s,background .15s;}
+  .btnrow button:active{transform:scale(.96);}
+  .btnrow .yes{background:linear-gradient(135deg,var(--green2),var(--green)); border-color:transparent; color:#fff; box-shadow:0 5px 14px rgba(31,157,85,.28);}
+  .alt{background:var(--card); border:1px solid rgba(240,226,210,.7); border-radius:16px; box-shadow:var(--shadow); padding:12px 14px; margin-top:10px; display:flex; align-items:center; gap:10px; animation:fadeUp .4s ease;}
+  .alt .info{flex:1; min-width:0;}
+  .alt .info .n{font-weight:700; font-size:15px;}
+  .alt .info .m{font-size:12px; color:var(--sub); margin-top:2px;}
+  .alt .info .m .dist{color:var(--blue);}
+  .alt button{border:none; color:#fff; background:linear-gradient(135deg,var(--orange2),var(--orange)); border-radius:11px; padding:8px 15px; font-size:13px; font-weight:700; cursor:pointer; white-space:nowrap; box-shadow:0 4px 10px rgba(242,96,12,.25);}
+  .empty{color:var(--sub); text-align:center; padding:28px 0; font-size:14px;}
+  .shopcard{background:var(--card); border:1px solid rgba(240,226,210,.7); border-radius:16px; box-shadow:var(--shadow); padding:13px 14px; margin-top:11px; transition:opacity .2s;}
+  .shopcard.dim{opacity:.45;}
+  .shopcard .n{font-weight:700; font-size:15px;}
+  .shopcard .m{font-size:12px; color:var(--sub); margin:3px 0 6px;}
+  .shopcard .m .dist{color:var(--blue);}
+  .shopcard .d{font-size:13px; color:#5A4636;}
+  .shopcard .sd{font-size:12px; color:var(--green); margin-top:5px; font-weight:600;}
+  .shopcard .rt{font-size:12px; color:var(--gold); margin-top:4px; font-weight:700;}
+  .tagline{display:flex; flex-wrap:wrap; gap:5px; margin-top:8px;}
+  .mini{font-size:11px; background:var(--orange-soft); color:var(--orange); border-radius:999px; padding:2px 9px; font-weight:600;}
+  .mini.g{background:var(--green-soft); color:var(--green);}
+  .shopcard .ops{display:flex; gap:8px; margin-top:10px; align-items:center;}
+  .shopcard .ops a{font-size:12px; color:var(--blue); text-decoration:none; font-weight:600;}
+  .shopcard .ops button{border:1px solid var(--line); background:#fff; border-radius:9px; padding:4px 11px; font-size:12px; cursor:pointer; color:var(--sub); transition:background .15s;}
+  .shopcard .ops button:hover{background:var(--orange-soft);}
+  .areatitle{font-size:15px; font-weight:900; margin:20px 0 2px; color:var(--orange); display:flex; align-items:baseline; gap:6px;}
+  details{margin-top:16px; background:var(--card); border:1px solid rgba(240,226,210,.7); border-radius:16px; box-shadow:var(--shadow); padding:13px 14px;}
+  summary{cursor:pointer; font-weight:700; color:var(--orange); font-size:14px; list-style:none;}
+  summary::-webkit-details-marker{display:none;}
+  .form{display:flex; flex-direction:column; gap:10px; margin-top:13px;}
+  .form input,.form select{border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:14px; background:#fff; color:var(--ink); width:100%; font-family:inherit; transition:border-color .15s,box-shadow .15s;}
+  .form input:focus,.form select:focus{outline:none; border-color:var(--orange2); box-shadow:0 0 0 3px var(--orange-soft);}
+  .form label{font-size:12px; color:var(--sub); font-weight:600;}
+  .form .chips .chip{padding:6px 11px; font-size:13px;}
+  .form .save{border:none; background:linear-gradient(135deg,var(--green2),var(--green)); color:#fff; border-radius:12px; padding:11px 0; font-size:15px; font-weight:700; cursor:pointer; box-shadow:0 5px 14px rgba(31,157,85,.25);}
+  .hist{background:var(--card); border:1px solid rgba(240,226,210,.7); border-radius:13px; box-shadow:var(--shadow); padding:11px 14px; margin-top:10px; font-size:14px;}
+  .hist .t{font-size:12px; color:var(--sub);}
+  .subbtn{border:1px solid var(--line); background:#fff; color:var(--sub); border-radius:10px; padding:6px 13px; font-size:12px; cursor:pointer; margin-top:13px;}
+  footer{margin-top:28px; font-size:11.5px; color:var(--sub); text-align:center; line-height:1.8;}
+  #toast{position:fixed; left:50%; bottom:36px; transform:translateX(-50%) translateY(20px); background:rgba(46,32,24,.94); backdrop-filter:blur(6px); color:#fff; border-radius:999px; padding:10px 22px; font-size:14px; opacity:0; pointer-events:none; transition:all .25s; z-index:99; white-space:nowrap; box-shadow:0 8px 24px rgba(0,0,0,.2);}
+  #toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  #slot{position:fixed; inset:0; background:rgba(46,32,24,.55); backdrop-filter:blur(3px); z-index:50; display:none; align-items:center; justify-content:center;}
+  #slot.show{display:flex;}
+  #slot .box{background:#fff; border-radius:24px; padding:34px 28px; text-align:center; min-width:280px; max-width:88vw; box-shadow:var(--shadow-lg);}
+  #slot .roll{font-size:23px; font-weight:900; color:var(--orange); min-height:34px;}
+  #slot .tip{font-size:12px; color:var(--sub); margin-top:10px;}
+  .wxrow{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🍜 今天吃什么 <span style="font-size:14px;color:var(--orange)">实时版</span></h1>
+    <div class="date" id="dateline"></div>
+  </header>
+
+  <div class="tabs">
+    <button id="tab-pick" class="on" onclick="switchTab('pick')">🎯 帮我选</button>
+    <button id="tab-shops" onclick="switchTab('shops')">🏪 店铺库</button>
+    <button id="tab-hist" onclick="switchTab('hist')">📔 记录</button>
+  </div>
+
+  <!-- ===== 视图：帮我选 ===== -->
+  <div id="view-pick">
+    <div class="panel">
+      <h3>📍 我的位置（打开时自动读取，移动自动刷新）</h3>
+      <div class="wxrow"><span class="wxchip" id="locchip">定位中…</span></div>
+      <div class="chips" style="margin-top:9px" id="anchors"></div>
+      <div id="coverwarn"></div>
+    </div>
+
+    <div class="panel">
+      <h3>📡 实时附近餐厅（高德开放平台）</h3>
+      <div class="wxrow"><span class="wxchip blue" id="livestatus">…</span></div>
+      <div class="chips" style="margin-top:9px" id="radii"></div>
+      <details style="margin-top:10px; box-shadow:none; border:1px dashed var(--line);">
+        <summary>🔑 配置高德key（免费，解锁任意位置实时搜店）</summary>
+        <div class="form">
+          <div><label>Web服务 key（创建应用时选「Web服务」类型）</label><input id="f-key" placeholder="粘贴你的key"></div>
+          <button class="save" onclick="saveKey()">保存并搜索附近</button>
+          <div style="font-size:12px;color:var(--sub);line-height:1.7">申请：lbs.amap.com → 注册并个人认证 → 控制台创建应用 → 添加key选「Web服务」。个人认证搜索配额5000次/月。IP白名单留空。key只存在你自己浏览器里。</div>
+        </div>
+      </details>
+    </div>
+
+    <div class="panel">
+      <h3>🌤 现在天气（按你的位置获取，可手动改）</h3>
+      <div class="wxrow"><span class="wxchip" id="wxchip">获取中… <button onclick="loadWeather()" title="刷新">↻</button></span></div>
+      <div class="chips" style="margin-top:9px" id="wxmanual"></div>
+    </div>
+
+    <div class="panel">
+      <h3>😶 现在心情（单选）</h3>
+      <div class="chips" id="moods"></div>
+    </div>
+
+    <div class="panel">
+      <h3>🤤 对食物的要求（分组多选，越细越准）</h3>
+      <div class="chips" id="craves"></div>
+    </div>
+
+    <div class="panel">
+      <h3>💰 预算（人均）</h3>
+      <div class="chips" id="budgets"></div>
+      <h3 style="margin-top:12px">👥 和谁吃</h3>
+      <div class="chips" id="people"></div>
+    </div>
+
+    <button class="cta" onclick="pick()">帮我选一个！</button>
+    <button class="cta2" onclick="slot()">🎲 选择困难？听天由命</button>
+
+    <div class="result" id="result"></div>
+  </div>
+
+  <!-- ===== 视图：店铺库 ===== -->
+  <div id="view-shops" style="display:none">
+    <div class="panel">
+      <h3>按来源/区域看（点店铺可拉黑/恢复）</h3>
+      <div class="chips" id="areafilter"></div>
+    </div>
+    <div id="shoplist"></div>
+    <details>
+      <summary>＋ 添加我自己发现的店</summary>
+      <div class="form">
+        <div><label>店名 *</label><input id="f-name" placeholder="比如：阿强炒饭"></div>
+        <div><label>区域</label>
+          <select id="f-area"><option>南柳小吃街</option><option>创荣广场</option><option>茶山街区</option><option>温大校内</option><option>其他</option></select>
+        </div>
+        <div><label>人均价格（元，可不填）</label><input id="f-price" type="number" min="0" placeholder="15"></div>
+        <div><label>特色菜（用逗号分隔）</label><input id="f-dishes" placeholder="比如：牛肉炒饭, 紫菜蛋花汤"></div>
+        <div><label>辣度</label>
+          <select id="f-spicy"><option value="0">不辣</option><option value="1">微辣</option><option value="2">中辣</option><option value="3">重辣</option></select>
+        </div>
+        <div><label>出摊时间</label>
+          <select id="f-open"><option value="day">全天/常规门店</option><option value="night">夜市摊（17:30后）</option><option value="meal">食堂饭点</option></select>
+        </div>
+        <div><label>标签（可多选）</label><div class="chips" id="f-tags"></div></div>
+        <div><label>一句话介绍</label><input id="f-desc" placeholder="锅气足，分量大会回本"></div>
+        <button class="save" onclick="addShop()">保存进店铺库</button>
+      </div>
+    </details>
+  </div>
+
+  <!-- ===== 视图：记录 ===== -->
+  <div id="view-hist" style="display:none">
+    <div class="panel">
+      <h3>📔 吃过记录（点「就它了」会记在这里）</h3>
+      <div id="histlist"></div>
+      <button class="subbtn" onclick="clearHist()">清空记录</button>
+    </div>
+    <div class="panel">
+      <h3>🚫 不想吃名单（推荐时自动避开）</h3>
+      <div class="chips" id="blacklist"></div>
+    </div>
+  </div>
+
+  <footer>
+    数据源：实时POI、评分、人均来自高德开放平台（需key）；内置35家为人工整理精选（附探店来源）；可手动加店。<br>
+    美团/大众点评/高德扫街榜/抖音/小红书无个人可用的公开接口，未接入。距离按实时位置直线估算（步行80米/分钟）。<br>
+    天气来自 Open-Meteo。所有数据只保存在你自己浏览器里。
+  </footer>
+</div>
+
+<div id="toast"></div>
+<div id="slot"><div class="box"><div class="roll" id="slotname">…</div><div class="tip">命运的齿轮正在转动</div></div></div>
+
+<script>
+/* ================= 内置精选店铺（来源见 src） ================= */
+const SRC = {
+  ctrip312:"https://m.ctrip.com/webapp/you/community/detail?articleId=312187149&hidePublishButton=true&hideTitle=true&allianceid=7144873&sid=263483165",
+  dy100:"https://www.iesdouyin.com/share/video/7659012502059201637",
+  dyLP:"https://www.iesdouyin.com/share/video/7207022841827527973",
+  dyTong:"https://www.iesdouyin.com/share/video/7561350726837357851",
+  dyMi:"https://www.iesdouyin.com/share/video/7648629170696128243",
+  dyJing:"https://www.iesdouyin.com/share/video/7579280178305260746",
+  dyTan:"https://www.iesdouyin.com/share/video/7582494547940052250",
+  dyLiu:"https://www.iesdouyin.com/share/video/7694225632704297033",
+  ctripXGD:"https://m.ctrip.com/webapp/you/community/detail?articleId=173552681&hidePublishButton=true&hideTitle=true&allianceid=7144873&sid=263483165",
+  dyVlog:"https://www.iesdouyin.com/share/video/7639380273398561670",
+  dyGrad:"https://www.iesdouyin.com/share/video/7622248604493908212",
+  dy2024:"https://www.iesdouyin.com/share/video/7363168137220525323",
+  dyS2:"https://www.iesdouyin.com/share/video/7277227394711178533"
+};
+const AREA_COORDS = {
+  "南柳小吃街":[27.92023,120.712355],
+  "创荣广场":[27.916178,120.70502],
+  "茶山街区":[27.914379,120.698195],
+  "温大校内":[27.918109,120.696446]
+};
+const ANCHORS = [
+  {k:"wenda",t:"温大东门",lat:27.918109,lon:120.696446},
+  {k:"nanliu",t:"南柳小吃街",lat:27.92023,lon:120.712355},
+  {k:"chrong",t:"创荣广场",lat:27.916178,lon:120.70502},
+  {k:"meiquan",t:"梅泉大街",lat:27.914379,lon:120.698195}
+];
+const SHOPS = [
+ {id:"b01",name:"俏皮片皮鸭",area:"南柳小吃街",price:10,priceText:"小卷8元起",tags:["rou","cui","jiechan"],spicy:0,speed:"fast",open:"night",cold:false,desc:"现烤鸭肉+黄瓜葱丝+甜面酱卷薄饼，学生版北京烤鸭。",dishes:["片皮鸭小卷（黄瓜葱丝甜面酱）"],highlight:"8块钱就能解馋的酥脆烤鸭卷，拿着边走边吃",src:"ctrip312"},
+ {id:"b02",name:"味老爹香骨鸡腿",area:"南柳小吃街",price:10,priceText:"约8–12元",tags:["rou","ji","zha","cui","jiechan"],spicy:1,speed:"fast",open:"night",cold:false,desc:"传说中的学院神腿，外皮嘎嘣脆，咬开还在冒汁。",dishes:["香骨炸鸡腿"],highlight:"外酥里嫩会爆汁的炸鸡腿，一口下去全是满足",src:"ctrip312"},
+ {id:"b03",name:"尹正蛋肉堡",area:"南柳小吃街",price:8,priceText:"5元/个，10元2个",tags:["rou","zha","cui","guanbao","jiechan"],spicy:1,speed:"fast",open:"night",cold:false,desc:"肉量多到像不要钱，面糊煎得焦脆，一个管饱。",dishes:["蛋肉堡（原味/香辣）"],highlight:"肉比面糊还厚的蛋肉堡，便宜管饱",src:"ctrip312"},
+ {id:"b04",name:"贾阿姨肉蛋堡",area:"南柳小吃街",price:8,priceText:"约5–10元",tags:["rou","zha","cui","guanbao","jiechan"],spicy:1,speed:"fast",open:"night",cold:false,desc:"沉甸甸一个，肉腌得入味，咸香多汁。",dishes:["蛋肉堡"],highlight:"拿着沉甸甸、肉快满出来的肉蛋堡",src:"dyVlog"},
+ {id:"b05",name:"赵伟糖醋炸串",area:"南柳小吃街",price:15,priceText:"约10–20元",tags:["rou","zha","suan","jiechan"],spicy:0,speed:"fast",open:"night",cold:false,desc:"炸串裹浓稠糖醋酱，温州人从小吃到大的味道，年糕里脊必点。",dishes:["糖醋炸串","炸年糕","炸里脊"],highlight:"甜酸挂汁的糖醋炸串，年糕和里脊是灵魂",src:"ctrip312"},
+ {id:"b06",name:"臭哥臭豆腐",area:"南柳小吃街",price:12,priceText:"约10–15元",tags:["la","zha","cui","sucai","jiechan"],spicy:2,speed:"fast",open:"night",cold:false,desc:"外酥里嫩浇秘制酱汁，泡菜甜脆比豆腐还抢戏。",dishes:["泡菜臭豆腐"],highlight:"闻着臭吃着香的爆浆臭豆腐，配甜脆泡菜",src:"dyVlog"},
+ {id:"b07",name:"广西酸嘢",area:"南柳小吃街",price:10,priceText:"约8–12元",tags:["suan","la","qingdan","jieni","sucai","jiechan"],spicy:1,speed:"fast",open:"night",cold:true,desc:"青芒果菠萝芭乐拌辣椒盐和酸梅粉，酸辣脆爽。",dishes:["青芒果酸嘢","菠萝酸嘢","芭乐酸嘢"],highlight:"吃完炸物来一份，酸辣脆爽整个人都清爽",src:"ctrip312"},
+ {id:"b08",name:"大七蛋挞",area:"南柳小吃街",price:8,priceText:"约6–12元",tags:["tian","cui","jiechan"],spicy:0,speed:"fast",open:"night",cold:false,desc:"挞皮酥到掉渣，内馅嫩得像布丁，原味榴莲都优秀。",dishes:["原味蛋挞","榴莲蛋挞"],highlight:"大学城人气甜品，酥皮嫩芯趁热吃",src:"ctrip312"},
+ {id:"b09",name:"温州瘦肉丸",area:"南柳小吃街",price:13,priceText:"约10–15元",tags:["tang","rou","qingdan","tan"],spicy:0,speed:"fast",open:"night",cold:false,desc:"现煮瘦肉丸肉滑汤鲜，撒紫菜虾皮；有冬阴功酸辣口味和泡面拼。",dishes:["瘦肉丸汤","冬阴功泡面拼瘦肉丸"],highlight:"肉滑汤鲜的一碗热汤，温州人骨子里的温柔",src:"ctrip312"},
+ {id:"b10",name:"德文聚凉皮",area:"南柳小吃街",price:11,priceText:"10元出头",tags:["mian","qingdan","la","jieni"],spicy:1,speed:"fast",open:"night",cold:true,desc:"12年老店，凉皮米皮炒米皮三掺，几十种凉菜任选，浓香不咸。",dishes:["三掺凉皮","牛筋面"],highlight:"一天卖三四百份的凉皮老店，爽口顶饱",src:"dyLP"},
+ {id:"b11",name:"奶酪猪排",area:"南柳小吃街",price:13,priceText:"12.8元/份",tags:["rou","zha","cui","guanbao"],spicy:0,speed:"normal",open:"night",cold:false,desc:"厚实猪排夹大量芝士，配腌萝卜小菜，真材实料。",dishes:["奶酪猪排"],highlight:"厚切猪排+拉丝芝士，12块8的快乐",src:"dy100"},
+ {id:"b12",name:"霸王大鸡柳",area:"南柳小吃街",price:10,priceText:"8–15元",tags:["rou","ji","zha","cui","jiechan"],spicy:0,speed:"fast",open:"night",cold:false,desc:"老式做法外酥里嫩，配甘梅粉，大份才10块。",dishes:["老式鸡柳（配甘梅粉）"],highlight:"酥到掉渣的老式鸡柳，甘梅粉是点睛之笔",src:"dyVlog"},
+ {id:"b13",name:"蒜蓉烤生蚝",area:"南柳小吃街",price:15,priceText:"10元4个(大)",tags:["haixian","jiechan"],spicy:0,speed:"normal",open:"night",cold:false,desc:"蒜蓉味特别香，10块钱4个大的或10个小的。",dishes:["蒜蓉烤生蚝"],highlight:"蒜香扑鼻的烤生蚝，十块钱实现生蚝自由",src:"dy2024"},
+ {id:"b14",name:"梦小面·豌杂干拌面",area:"南柳小吃街",price:12,priceText:"约10–15元",tags:["mian","la","rou","zhongkou","tan","guanbao"],spicy:2,speed:"normal",open:"night",cold:false,desc:"面条劲道异常挂汁，拌开裹满肉酱，分量大，加醋更绝。",dishes:["豌杂干拌面"],highlight:"每根面都裹满肉酱的豌杂面，越吃越上头",src:"dyVlog"},
+ {id:"b15",name:"韩式蛋包饭",area:"南柳小吃街",price:15,priceText:"约12–18元",tags:["fan","rou","guanbao"],spicy:0,speed:"normal",open:"night",cold:false,desc:"卤肉旋风蛋包饭，有人大学吃了好几年。",dishes:["卤肉旋风蛋包饭"],highlight:"老客回购好几年的旋风蛋包饭",src:"dyS2"},
+ {id:"b16",name:"卤肉嵌糕摊",area:"南柳小吃街",price:12,priceText:"全素加卤肉12元",tags:["fan","rou","nuo","guanbao"],spicy:0,speed:"fast",open:"night",cold:false,desc:"温州特色嵌糕，糯唧唧米皮包卤肉粉丝，浇灵魂汤汁。",dishes:["卤肉嵌糕"],highlight:"糯唧唧的温式嵌糕，料多到合不拢口",src:"dy2024"},
+ {id:"b17",name:"网红土豆泥",area:"南柳小吃街",price:8,priceText:"小份8元",tags:["la","nuo","jiechan"],spicy:1,speed:"fast",open:"night",cold:false,desc:"淋肉末榨菜灵魂酱汁，一定要加点辣，平平无奇但超入味。",dishes:["肉末榨菜土豆泥（加辣）"],highlight:"8块钱一大份，加辣后意外上头",src:"dy2024"},
+ {id:"b18",name:"芋泥奶砖",area:"南柳小吃街",price:12,priceText:"12元/份",tags:["tian","nuo","jiechan"],spicy:0,speed:"fast",open:"night",cold:false,desc:"藏在后面小巷子里，料给得足，越吃越香。",dishes:["芋泥奶砖"],highlight:"藏在巷子里的芋泥奶砖，甜度刚刚好",src:"dyS2"},
+ {id:"b19",name:"糯米糍粑",area:"南柳小吃街",price:14,priceText:"两个14元",tags:["tian","nuo","jiechan"],spicy:0,speed:"fast",open:"night",cold:true,desc:"芋泥香草冰淇淋味和紫米肉松味，皮糯馅满。",dishes:["芋泥香草冰淇淋糍粑","紫米肉松糍粑"],highlight:"冰淇淋夹心糍粑，甜咸党都能满足",src:"dy2024"},
+ {id:"b20",name:"流心奶油小蛋糕",area:"南柳小吃街",price:15,priceText:"双拼15元",tags:["tian","jiechan"],spicy:0,speed:"normal",open:"night",cold:false,desc:"原味巧克力双拼，每一口都爆浆，奶香浓。",dishes:["流心奶油小蛋糕（原味/巧克力）"],highlight:"会爆浆的流心小蛋糕，奶香直冲天灵盖",src:"dy2024"},
+ {id:"b21",name:"现做舒芙蕾",area:"南柳小吃街",price:18,priceText:"约15–22元",tags:["tian","jiechan"],spicy:0,speed:"slow",open:"night",cold:false,desc:"可可奥利奥/海苔肉松口味，现做约等10分钟，柔软细腻。",dishes:["可可奥利奥舒芙蕾","海苔肉松舒芙蕾"],highlight:"像空口吃棉花糖的舒芙蕾，值得等10分钟",src:"dy100"},
+ {id:"b22",name:"咕噜咕噜柠檬奶",area:"南柳小吃街",price:12,priceText:"约10–15元",tags:["yin","suan","jieni"],spicy:0,speed:"fast",open:"night",cold:true,desc:"南柳市集外摊最里面，味全鲜奶+半颗现榨柠檬。",dishes:["浓郁柠檬奶","单丛柠檬打奶"],highlight:"离摊5米就闻到柠檬香的鲜奶柠檬饮",src:"dyGrad"},
+ {id:"b23",name:"绿豆汤摊",area:"南柳小吃街",price:5,priceText:"5元/大杯",tags:["yin","qingdan","jieni","jiankang"],spicy:0,speed:"fast",open:"night",cold:true,desc:"原汁原味一大杯，可加薄荷。",dishes:["原味绿豆汤（可加薄荷）"],highlight:"5块钱一大杯的原味绿豆汤，解腻神器",src:"dy100"},
+ {id:"b24",name:"芝士炸蘑菇",area:"南柳小吃街",price:10,priceText:"约8–12元",tags:["zha","sucai","cui","jiechan"],spicy:0,speed:"fast",open:"night",cold:false,desc:"任意搭配沥油撒芝士粉，外皮金黄酥脆里面多汁。",dishes:["芝士粉炸蘑菇"],highlight:"外酥里多汁的炸蘑菇，素口也过瘾",src:"dyVlog"},
+ {id:"b25",name:"肉肉滑蛋饭",area:"南柳小吃街",price:18,priceText:"约15–22元",tags:["fan","rou","niu","guanbao"],spicy:0,speed:"fast",open:"day",cold:false,desc:"滑蛋牛肉饭加咖喱汁，海苔碎木鱼花，肉量足，可外卖。",dishes:["滑蛋牛肉饭（加咖喱汁）"],highlight:"中午不知道吃啥点它基本不出错，还能外卖",src:"dyGrad"},
+ {id:"b26",name:"天地线北调儿铜炉鸡锅",area:"南柳小吃街",price:34,priceText:"68元/锅，人均30+",tags:["rou","ji","tang","la","guokao","zhongkou","guanbao","ju"],spicy:2,speed:"normal",open:"night",cold:false,desc:"大块鸡腿肉秘制炒入味，涮菜水果饮料米饭全自助不限量。",dishes:["铜炉鸡锅","大虾锅","鸡爪锅"],highlight:"68一锅鸡+全场自助，吃到过瘾为止",src:"dyTong"},
+ {id:"b27",name:"乔杉杉生烫牛肉米线",area:"创荣广场",price:20,priceText:"招牌19.9元含饮品",tags:["mian","tang","rou","niu","tan","la"],spicy:1,speed:"fast",open:"day",cold:false,desc:"现切吊龙涮一涮弹嫩，20种小料免费，木姜子必试，米线免费续。",dishes:["招牌肉酱米线+吊龙","毛肚米线","渣渣牛肉米线"],highlight:"十几块吃真牛肉生烫米线，汤浓粉滑还能续",src:"dyMi"},
+ {id:"b28",name:"炭不凡新中式炭火烤肉",area:"创荣广场",price:40,priceText:"人均不到40(套餐)",tags:["rou","niu","guokao","ju"],spicy:1,speed:"normal",open:"day",cold:false,desc:"新疆褐牛现切现拌，炭火烤到滋滋冒油，生菜水果小料不限量。",dishes:["现切嫩牛","现切肥拼","红油酸菜五花肉"],highlight:"人均40的现切炭火烤肉，烟火气拉满",src:"dyTan"},
+ {id:"b29",name:"逢煲煲牛肉粿条",area:"创荣广场",price:20,priceText:"约15–25元",tags:["mian","tang","rou","niu","qingdan","tan"],spicy:0,speed:"normal",open:"day",cold:false,desc:"满满现烫牛肉+鲜甜汤头，沙茶干拌更香，天冷一碗全身暖。",dishes:["沙茶干拌粿条","生烫牛肉粿条汤"],highlight:"天冷来一碗粿条汤，从胃暖到指尖",src:"dyGrad"},
+ {id:"b30",name:"晶炙鲜牛肉自助烤肉火锅",area:"茶山街区",price:65,priceText:"60+元/位",tags:["rou","niu","tang","guokao","zha","tian","haixian","guanbao","ju"],spicy:1,speed:"normal",open:"day",cold:false,desc:"开元名庭斜对面，现切现拌牛肉+海鲜不限量，鸳鸯锅+烤盘双拼。",dishes:["现切雪花牛肉","现拌安格斯牛肉","羊肉串"],highlight:"60多块火锅烤肉双自由，聚餐回本首选",src:"dyJing"},
+ {id:"b31",name:"刘记光大火锅鸡",area:"茶山街区",price:34,priceText:"68元2人，人均30+",tags:["rou","ji","tang","la","guokao","zhongkou","fan","guanbao","ju"],spicy:2,speed:"normal",open:"day",cold:false,desc:"梅泉大街新店，现点现炒大块鸡腿肉，酱香浓郁，整柜涮菜自助。",dishes:["火锅鸡+自助涮菜"],highlight:"浓酱火锅鸡浇汁拌饭，一锅两吃吃到扶墙",src:"dyLiu"},
+ {id:"b32",name:"小广东火锅烤肉放题",area:"茶山街区",price:168,priceText:"午市168/晚市198",tags:["rou","niu","haixian","tang","guokao","ma","tian","ju"],spicy:1,speed:"normal",open:"day",cold:false,desc:"澳洲M5和牛+小青龙不限量，花胶鸡/麻辣牛油锅底，限时2小时。",dishes:["澳洲M5和牛","小青龙","花胶鸡锅底"],highlight:"和牛小青龙随便吃，犒劳自己的顶配选项",src:"ctripXGD"},
+ {id:"b33",name:"内蒙羊肉烧麦",area:"茶山街区",price:20,priceText:"约15–25元",tags:["rou","guanbao"],spicy:0,speed:"normal",open:"day",cold:false,desc:"老板早上现包点单现蒸，配腊八蒜辣油醋，一笼分量很大。",dishes:["羊肉烧麦（配腊八蒜）"],highlight:"现包现蒸的羊肉烧麦，吃肉就蒜香味翻倍",src:"dyGrad"},
+ {id:"b34",name:"成料理(日料)",area:"茶山街区",price:null,priceText:"价格未标·偏中高端",tags:["haixian","qingdan","ju"],spicy:0,speed:"normal",open:"day",cold:false,desc:"熟成真鲷刺身出名，三文鱼甜虾海胆寿司新鲜，鹅肝寿司黄油烤横膈膜。",dishes:["熟成真鲷刺身","鹅肝寿司","黄油烤横膈膜"],highlight:"想吃点精致的时候，熟成真鲷不会让你失望",src:"dyGrad"},
+ {id:"b35",name:"B区食堂二楼精品小炒",area:"温大校内",price:10,priceText:"鸡蛋羹拌饭10元",tags:["fan","rou","qingdan","jiankang","guanbao"],spicy:1,speed:"fast",open:"meal",cold:false,desc:"温大B区食堂之光，新鲜现炒锅气足，阿姨打菜不手抖。",dishes:["鸡蛋羹拌饭","精品小炒"],highlight:"10块钱荤素搭配的鸡蛋羹拌饭，省饭之光",src:"dyGrad"}
+];
+
+/* 食材标签细化：按店铺实际食材补充，让细分食材推荐更准 */
+const EXTRA_TAGS = {
+  b01:["ya"], b02:["baojiang"], b03:["zhu"], b04:["zhu"], b05:["zhu"],
+  b06:["baojiang"], b08:["nenhua"], b09:["zhu","nenhua"], b11:["zhu","lasi"],
+  b13:["bei"], b14:["zhu"], b15:["zhu","nenhua","kuaican"], b16:["zhu"], b17:["zhu"],
+  b19:["baojiang"], b20:["baojiang"], b21:["nenhua"], b25:["nenhua","kuaican"],
+  b26:["xia","zizhu"], b28:["zhu","zizhu"], b30:["yang","zizhu"], b31:["zizhu"],
+  b32:["xia","zizhu"], b33:["yang"], b34:["yu","xia","diancai"], b35:["zhu","kuaican"]
+};
+SHOPS.forEach(s=>{
+  (EXTRA_TAGS[s.id]||[]).forEach(t=>{ if(!s.tags.includes(t)) s.tags.push(t); });
+  if(s.open==="night" && !s.tags.includes("tian") && !s.tags.includes("yin") && !s.tags.includes("xiaochi")) s.tags.push("xiaochi");
+});
+
+/* ================= 配置 ================= */
+const TAGS = {
+  la:{t:"🌶 辣",short:"吃辣"}, ma:{t:"🥵 麻",short:"吃麻"}, suan:{t:"🍋 酸",short:"吃酸"},
+  qingdan:{t:"🥬 清淡",short:"清淡"}, zhongkou:{t:"🧂 重口",short:"重口"}, jieni:{t:"🍃 解腻清爽",short:"解腻"},
+  rou:{t:"🍖 肉",short:"吃肉"}, niu:{t:"🐂 牛肉",short:"吃牛肉"}, zhu:{t:"🐷 猪肉",short:"吃猪肉"}, ji:{t:"🐔 鸡肉",short:"吃鸡肉"},
+  yang:{t:"🐑 羊肉",short:"吃羊肉"}, ya:{t:"🦆 鸭肉",short:"吃鸭肉"},
+  haixian:{t:"🦐 海鲜",short:"吃海鲜"}, xia:{t:"🦐 虾",short:"吃虾"}, yu:{t:"🐟 鱼",short:"吃鱼"}, xie:{t:"🦀 蟹",short:"吃蟹"},
+  bei:{t:"🦪 生蚝/贝",short:"吃生蚝贝类"}, you:{t:"🦑 鱿鱼",short:"吃鱿鱼"}, sucai:{t:"🥦 素菜",short:"吃素"},
+  mian:{t:"🍜 面/粉",short:"吃面"}, fan:{t:"🍚 饭/主食",short:"吃饭"}, tang:{t:"🍲 汤",short:"喝汤"},
+  guokao:{t:"🍢 火锅烧烤",short:"涮烤"}, zha:{t:"🍗 油炸",short:"吃炸物"}, tian:{t:"🍰 甜品",short:"吃甜"}, yin:{t:"🧋 冷饮",short:"喝凉的"},
+  zizhu:{t:"🍽 自助",short:"吃自助"}, diancai:{t:"🥢 点菜",short:"点菜正餐"}, kuaican:{t:"🥡 快餐",short:"吃快餐"}, xiaochi:{t:"🍡 小吃",short:"吃小吃"},
+  cui:{t:"🥨 酥脆",short:"酥脆"}, tan:{t:"🍥 Q弹",short:"Q弹"}, nuo:{t:"🍙 糯唧唧",short:"糯唧唧"},
+  baojiang:{t:"💥 爆浆",short:"爆浆"}, lasi:{t:"🧀 拉丝",short:"拉丝"}, nenhua:{t:"🍮 嫩滑",short:"嫩滑"},
+  kuai:{t:"⚡ 赶时间",short:"快点吃"}, guanbao:{t:"🍱 管饱",short:"管饱"}, jiechan:{t:"😋 解小馋",short:"解馋"}, jiankang:{t:"🥗 轻负担",short:"轻负担"}
+};
+const CRAVE_GROUPS = [
+  ["👅 口味",["la","ma","suan","zhongkou","qingdan","jieni"]],
+  ["🥩 食材",["niu","zhu","ji","yang","xia","yu","xie","bei","you","ya","sucai"]],
+  ["🍜 品类",["guokao","zizhu","xiaochi","mian","fan","kuaican","diancai","zha","tian","yin","tang"]],
+  ["🦷 口感",["cui","baojiang","lasi","nenhua","tan","nuo"]],
+  ["🎯 场景",["jiechan","guanbao","kuai","jiankang"]]
+];
+const TAGLABEL = Object.assign({}, TAGS, {ju:{t:"👥 聚餐",short:"聚餐"}});
+const MOODS = [
+  {k:"kaixin",t:"😄 开心",line:"心情不错，吃点香的加成"},
+  {k:"fanzao",t:"😤 烦躁",line:"有点烦躁，重口味最解压"},
+  {k:"pilei",t:"😮‍💨 疲惫",line:"累了，来点热乎好消化的"},
+  {k:"emo",t:"🌧 emo",line:"有点低落，甜的和热汤最治愈"},
+  {k:"pingjing",t:"😌 平静",line:""},
+  {k:"qingzhu",t:"🎉 想庆祝",line:"值得庆祝，整顿好的"}
+];
+const BUDGETS = [{v:15,t:"15元内"},{v:35,t:"35元内"},{v:70,t:"70元内"},{v:Infinity,t:"不限"}];
+const WMO = c => c===0?"晴":c<=2?"多云":c===3?"阴":c===45||c===48?"雾":c>=51&&c<=67?"雨":c>=71&&c<=77?"雪":c>=80&&c<=82?"阵雨":c>=95?"雷雨":"未知";
+const WXMANUAL = [{k:"auto",t:"🛰 自动"},{k:"cold",t:"🥶 冷"},{k:"cool",t:"🍃 凉"},{k:"mild",t:"🙂 舒适"},{k:"hot",t:"🥵 热"},{k:"rain",t:"🌧 下雨"}];
+const AMAP_ERR = {"10001":"key无效或过期","10002":"服务未开通","10003":"当日配额用完","10004":"访问太频繁，稍后再试","10005":"IP白名单限制（去控制台清空白名单）","10009":"key类型不对：要「Web服务」类型，不是JS API","10010":"IP被封（检查白名单）","20000":"参数错误","20001":"缺少参数","20003":"未知错误"};
+
+/* ================= 状态 ================= */
+let S = {mood:null, tags:new Set(), budget:Infinity, people:"solo", wxMode:"auto", wx:null, excluded:[], tab:"pick", areaFilter:"全部", result:null, loc:null, live:[], liveErr:null, searching:false, lastSearch:null, watchId:null};
+let DB = {blacklist:[], history:[], custom:[], key:"", radius:3000, autoRefresh:true};
+try{ const raw = localStorage.getItem("eatwhat_wenda_v1"); if(raw) DB = Object.assign(DB, JSON.parse(raw)); }catch(e){}
+function saveDB(){ try{ localStorage.setItem("eatwhat_wenda_v1", JSON.stringify(DB)); }catch(e){} }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),1900); }
+function hav(a,b){
+  const R=6371000, rad=x=>x*Math.PI/180;
+  const dLat=rad(b[0]-a[0]), dLon=rad(b[1]-a[1]);
+  const h=Math.sin(dLat/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function shopDistMeters(s){
+  if(!S.loc||S.loc.lat==null) return null;
+  if(s.lat!=null&&s.lon!=null) return hav([S.loc.lat,S.loc.lon],[s.lat,s.lon]);
+  const c=AREA_COORDS[s.area]; return c?hav([S.loc.lat,S.loc.lon],c):null;
+}
+function shopDistText(s){
+  const d=shopDistMeters(s);
+  if(d==null) return "🚶 距离未知";
+  const m=Math.round(d/10)*10;
+  const len=m<1000?m+"米":(d/1000).toFixed(1)+"公里";
+  if(d>50000) return `🚶 距你${len}·超出步行范围`;
+  return `🚶 距你${len}·步行约${Math.max(1,Math.round(d/80))}分钟`;
+}
+function srcBadge(s){ return s.live?'<span class="srcbadge">高德实时</span>':s.src?'<span class="srcbadge cur">内置精选</span>':'<span class="srcbadge cur">我添加的</span>'; }
+function allShops(){
+  let base=SHOPS.slice();
+  if(S.loc&&S.loc.lat!=null){
+    base=base.filter(s=>{const c=AREA_COORDS[s.area];return c&&hav([S.loc.lat,S.loc.lon],c)<=DB.radius*1.2;});
+  }
+  const names=new Set(base.map(s=>s.name));
+  return base.concat(S.live.filter(s=>!names.has(s.name)), DB.custom);
+}
+
+/* ================= 高德实时搜店（JSONP，无需后端） ================= */
+function jsonp(url){
+  return new Promise((res,rej)=>{
+    const cb="amap_cb_"+Math.random().toString(36).slice(2);
+    const s=document.createElement("script");
+    const timer=setTimeout(()=>{cleanup();rej(new Error("timeout"));},12000);
+    function cleanup(){clearTimeout(timer);try{delete window[cb];}catch(e){}s.remove();}
+    window[cb]=data=>{cleanup();res(data);};
+    s.onerror=()=>{cleanup();rej(new Error("network"));};
+    s.src=url+"&output=JSON&callback="+cb;
+    document.head.appendChild(s);
+  });
+}
+function autoTag(name,type){
+  const s=name+" "+type; const tags=[]; let spicy=0;
+  const add=(...t)=>t.forEach(x=>{if(!tags.includes(x))tags.push(x);});
+  if(/火锅|串串|麻辣烫|冒菜/.test(s)){add("guokao","tang","rou");spicy=2;}
+  if(/烧烤|烤肉|炸串|烤串/.test(s)){add("guokao","zha","rou");spicy=Math.max(spicy,1);}
+  if(/川|湘|麻辣|重庆|贵州|酸汤/.test(s)){add("la","zhongkou");spicy=Math.max(spicy,2);}
+  if(/面|粉|米线|凉皮/.test(s))add("mian");
+  if(/饭|盖浇|煲仔|拌饭|食堂|快餐/.test(s))add("fan");
+  if(/汤|粥|炖|煲/.test(s))add("tang","qingdan");
+  if(/炸鸡|汉堡|鸡排|炸/.test(s))add("zha","cui");
+  if(/蛋糕|甜品|甜点|烘焙|面包/.test(s))add("tian");
+  if(/奶茶|茶饮|咖啡|柠檬茶|果汁/.test(s))add("yin");
+  if(/海鲜|刺身|寿司/.test(s))add("haixian");
+  if(/虾|龙虾/.test(s))add("xia","haixian","rou");
+  if(/蟹|螃蟹/.test(s))add("xie","haixian","rou");
+  if(/鱿鱼|墨鱼|章鱼|八爪鱼/.test(s))add("you","haixian","rou");
+  if(/生蚝|蚝|扇贝|花甲|蛤|鲍鱼|贝/.test(s))add("bei","haixian","rou");
+  if((/鱼/.test(s)&&!/鱿鱼|墨鱼|章鱼|八爪鱼|鲍鱼/.test(s))||/三文鱼|鲷|鳗/.test(s))add("yu","haixian","rou");
+  if(/牛/.test(s))add("niu","rou");
+  if(/羊/.test(s))add("yang","rou");
+  if(/鸡/.test(s))add("ji","rou");
+  if(/鸭|鹅/.test(s))add("ya","rou");
+  if(/猪|排骨|蹄|五花|里脊|叉烧|卤肉|红烧肉|回锅肉/.test(s))add("zhu","rou");
+  if(/肉/.test(s))add("rou");
+  if(/素|蔬|轻食|沙拉/.test(s))add("sucai","qingdan","jiankang");
+  if(/寿司|刺身|日料|日本/.test(s))add("haixian","qingdan");
+  if(/饺子|馄饨|包子|烧麦/.test(s))add("fan","rou");
+  if(/自助|放题|不限量|畅吃/.test(s))add("zizhu");
+  if(/炒菜|点菜|酒楼|饭店|菜馆|私房菜/.test(s))add("diancai");
+  if(/快餐|盖浇|盖饭|煲仔|食堂|拌饭/.test(s))add("kuaican","fan");
+  if(/小吃|夜市|炸串|串串|摊/.test(s))add("xiaochi");
+  if(/芝士|奶酪|拉丝|起司/.test(s))add("lasi");
+  if(/爆浆|流心|爆汁/.test(s))add("baojiang");
+  if(/滑蛋|舒芙蕾|布丁|双皮奶|嫩/.test(s))add("nenhua");
+  if(/酸/.test(s))add("suan");
+  return {tags,spicy};
+}
+function mapPoi(p){
+  if(!p.location||!p.name) return null;
+  const ll=p.location.split(",").map(Number);
+  const biz=p.biz_ext||{};
+  const rating=parseFloat(biz.rating)||null;
+  const cost=parseFloat(biz.cost)||null;
+  const at=autoTag(p.name,p.type||"");
+  const cat=(p.type||"餐饮").split(";")[0];
+  return {
+    id:"g"+(p.id||Math.random().toString(36).slice(2)), name:p.name, area:p.adname||"附近",
+    price:cost, priceText:cost?`人均¥${cost}`:"人均未知",
+    tags:at.tags, spicy:at.spicy, speed:"normal", open:"day", cold:false,
+    desc:cat+(p.address?"｜"+p.address:""), dishes:[],
+    highlight:rating?`高德评分${rating}的${cat}店`:`${cat}店`,
+    src:null, live:true, rating, lat:ll[1], lon:ll[0]
+  };
+}
+async function searchNearby(){
+  renderLive();
+  if(!DB.key){ S.live=[]; S.liveErr=null; renderLive(); return; }
+  if(!S.loc||S.loc.lat==null) return;
+  S.searching=true; S.liveErr=null; renderLive();
+  const c=S.loc; let pois=[];
+  try{
+    for(let page=1;page<=4;page++){
+      const url=`https://restapi.amap.com/v3/place/around?key=${encodeURIComponent(DB.key)}&location=${c.lon.toFixed(6)},${c.lat.toFixed(6)}&types=050000&radius=${DB.radius}&offset=25&page=${page}&extensions=all&sortrule=weight`;
+      const j=await jsonp(url);
+      if(j.infocode!=="10000"){ S.liveErr=(AMAP_ERR[j.infocode]||j.info||"接口错误")+"（"+j.infocode+"）"; break; }
+      pois=pois.concat(j.pois||[]);
+      if((j.pois||[]).length<25||pois.length>=Number(j.count||0)) break;
+    }
+    if(!S.liveErr){ S.live=pois.map(mapPoi).filter(Boolean); S.lastSearch={lat:c.lat,lon:c.lon,ts:Date.now()}; }
+  }catch(e){ S.liveErr="网络请求失败，检查网络后点↻重试"; }
+  S.searching=false; renderLive(); S.result=null; renderResult();
+  if(S.tab==="shops") renderShops();
+}
+function renderLive(){
+  const el=document.getElementById("livestatus");
+  let txt;
+  if(!DB.key) txt="未配置key——展开下方入口免费申请，解锁任意位置实时搜店";
+  else if(S.searching) txt="正在搜索附近餐厅…";
+  else if(S.liveErr) txt="⚠ "+S.liveErr;
+  else txt=`已加载 ${S.live.length} 家实时餐厅（${DB.radius/1000}公里内）`;
+  el.innerHTML=esc(txt)+` <button onclick="searchNearby()" title="刷新">↻</button>`;
+  document.getElementById("radii").innerHTML=[1000,3000,5000,10000].map(r=>
+    `<span class="chip green ${DB.radius===r?'on':''}" onclick="setRadius(${r})">${r/1000}公里</span>`).join("")+
+    `<span class="chip green ${DB.autoRefresh?'on':''}" onclick="toggleAuto()">移动自动刷新·${DB.autoRefresh?"开":"关"}</span>`;
+}
+function setRadius(r){ DB.radius=r; saveDB(); renderLive(); searchNearby(); }
+function toggleAuto(){ DB.autoRefresh=!DB.autoRefresh; saveDB(); renderLive(); }
+function saveKey(){
+  DB.key=document.getElementById("f-key").value.trim(); saveDB();
+  toast(DB.key?"key已保存，开始搜附近":"key已清空"); searchNearby();
+}
+
+/* ================= 定位（GPS → IP粗定位 → 手动锚点） ================= */
+function setLoc(loc){
+  S.loc=loc; S.result=null;
+  renderLoc(); renderPick(); renderResult(); loadWeather(); searchNearby();
+}
+function renderLoc(){
+  const el=document.getElementById("locchip"); const L=S.loc;
+  if(!L){ el.textContent="定位中…"; }
+  else{
+    const src=L.src==="gps"?"GPS":L.src==="ip"?"IP粗定位":"手动";
+    el.innerHTML=`📍 ${esc(L.name||"未知地点")} <span style="font-weight:400">（${src}${L.acc?`·精度${Math.round(L.acc)}米`:""}）</span> <button onclick="initLocation()" title="重新定位">↻</button>`;
+  }
+  document.getElementById("anchors").innerHTML=
+    `<span class="chip ${L&&(L.src==="gps"||L.src==="ip")?'on':''}" onclick="initLocation()">🛰 自动定位</span>`+
+    ANCHORS.map(a=>`<span class="chip ${L&&L.src==="manual"&&L.anchor===a.k?'on':''}" onclick="useAnchor('${a.k}')">${a.t}</span>`).join("");
+  const warn=document.getElementById("coverwarn");
+  if(L&&L.lat!=null&&!DB.key){
+    const d=hav([L.lat,L.lon],AREA_COORDS["温大校内"]);
+    warn.innerHTML=d>3000?`<div class="note" style="margin-top:9px">⚠ 你离茶山大学城约${(d/1000).toFixed(1)}公里，内置精选都在大学城一带。配置高德key后可实时搜你附近的店。</div>`:"";
+  } else warn.innerHTML="";
+}
+function useAnchor(k){ const a=ANCHORS.find(x=>x.k===k); setLoc({src:"manual",anchor:k,name:a.t,lat:a.lat,lon:a.lon}); }
+function startWatch(){
+  if(!navigator.geolocation||S.watchId!=null) return;
+  S.watchId=navigator.geolocation.watchPosition(p=>{
+    const nl={src:"gps",lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,name:(S.loc&&S.loc.name)||"当前位置"};
+    S.loc=nl; renderLoc(); renderPick();
+    const moved=S.lastSearch?hav([nl.lat,nl.lon],[S.lastSearch.lat,S.lastSearch.lon]):99999;
+    if(DB.autoRefresh&&moved>300&&Date.now()-(S.lastSearch?S.lastSearch.ts:0)>30000){ searchNearby(); loadWeather(); }
+  },()=>{},{enableHighAccuracy:true,maximumAge:30000,timeout:15000});
+}
+async function initLocation(){
+  document.getElementById("locchip").textContent="定位中…";
+  const gps=()=>new Promise((res,rej)=>{
+    if(!navigator.geolocation) return rej(new Error("no geo"));
+    navigator.geolocation.getCurrentPosition(
+      p=>res({src:"gps",lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,name:"当前位置"}),
+      e=>rej(e), {timeout:8000, maximumAge:60000});
+  });
+  try{
+    const loc=await gps();
+    setLoc(loc); startWatch();
+    try{
+      const r=await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${loc.lat}&longitude=${loc.lon}&localityLanguage=zh`);
+      const j=await r.json();
+      const name=[j.city,j.locality,j.principalSubdivision].filter(Boolean).filter((v,i,arr)=>arr.indexOf(v)===i).join("·");
+      if(name){ S.loc.name=name; renderLoc(); renderPick(); }
+    }catch(e){}
+    return;
+  }catch(e){}
+  try{
+    const r=await fetch("https://ipwho.is/");
+    const j=await r.json();
+    if(j.success!==false&&j.latitude!=null){ setLoc({src:"ip",lat:j.latitude,lon:j.longitude,name:(j.city||j.region||"未知")+"（IP粗定位）"}); return; }
+  }catch(e){}
+  useAnchor("wenda");
+}
+
+/* ================= 天气 ================= */
+async function loadWeather(){
+  document.getElementById("wxchip").innerHTML='获取中… <button onclick="loadWeather()">↻</button>';
+  try{
+    const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),7000);
+    const lat=S.loc&&S.loc.lat!=null?S.loc.lat:27.92, lon=S.loc&&S.loc.lon!=null?S.loc.lon:120.69;
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,precipitation,weather_code&timezone=Asia%2FShanghai`,{signal:ctl.signal});
+    clearTimeout(timer);
+    const j=await r.json(); S.wx=j.current;
+  }catch(e){ S.wx=null; }
+  renderWx(); S.result=null; renderResult();
+}
+function renderWx(){
+  const el=document.getElementById("wxchip");
+  if(S.wx){ const c=S.wx; el.innerHTML=esc(`${WMO(c.weather_code)} ${c.temperature_2m}°C · 体感${c.apparent_temperature}°C`)+' <button onclick="loadWeather()" title="刷新">↻</button>'; }
+  else el.innerHTML='天气获取失败，下面手动选 <button onclick="loadWeather()" title="重试">↻</button>';
+  document.getElementById("wxmanual").innerHTML=WXMANUAL.map(w=>`<span class="chip ${S.wxMode===w.k?'on':''}" onclick="setWxMode('${w.k}')">${w.t}</span>`).join("");
+}
+function setWxMode(k){ S.wxMode=k; S.result=null; S.excluded=[]; renderWx(); renderResult(); }
+
+/* ================= 打分 ================= */
+function getCtx(){
+  const now=new Date(); const hour=now.getHours();
+  let temp=null, rain=false, band="mild";
+  if(S.wx){
+    temp=S.wx.temperature_2m;
+    rain=S.wx.precipitation>0||(S.wx.weather_code>=51&&S.wx.weather_code<=82)||S.wx.weather_code>=95;
+    band=temp<=12?"cold":temp<=19?"cool":temp<=27?"mild":"hot";
+  }
+  if(S.wxMode==="rain"){ rain=true; if(!S.wx)band="cool"; }
+  else if(S.wxMode!=="auto"){ band=S.wxMode; if(S.wxMode==="hot")rain=false; }
+  return {hour,temp,rain,band,mood:S.mood,tags:[...S.tags],cap:S.budget,people:S.people};
+}
+function scoreShop(s,c){
+  if(DB.blacklist.includes(s.name)) return null;
+  if(S.excluded.includes(s.id)) return null;
+  if(c.cap!==Infinity){ if(s.price==null||s.price>c.cap) return null; }
+  let sc=0; const notes=[];
+  const has=t=>s.tags.includes(t);
+  for(const t of c.tags){
+    if(t==="kuai"){ sc+=s.speed==="fast"?3:s.speed==="slow"?-3:0; continue; }
+    if(has(t)) sc+=3; else sc-=2;
+    if(t==="la"&&s.spicy===0) sc-=1.5;
+    if(t==="la"&&s.spicy>=2) sc+=1;
+    if(t==="jiankang"&&has("zha")) sc-=2;
+    if(t==="zhongkou"&&s.spicy>=1) sc+=1;
+    if(t==="jieni"&&s.cold) sc+=1;
+  }
+  if(c.band==="cold"){ if(has("tang"))sc+=2.5; if(s.spicy>=1)sc+=1; if(has("ju"))sc+=0.8; if(has("yin"))sc-=2.5; if(s.cold)sc-=1.5; }
+  else if(c.band==="cool"){ if(has("tang"))sc+=1.2; if(s.spicy>=1)sc+=0.5; }
+  else if(c.band==="hot"){ if(has("qingdan"))sc+=2; if(has("yin"))sc+=2; if(s.cold)sc+=2; if(has("tian"))sc+=0.5; if(has("tang"))sc-=1.5; if(has("zha"))sc-=1; }
+  if(c.rain){ if(has("tang"))sc+=1.5; if(s.speed==="fast")sc+=1; if(s.open==="night")sc-=1.5; }
+  if(c.mood==="kaixin"){ if(has("rou"))sc+=1.5; if(has("zha"))sc+=1; }
+  else if(c.mood==="fanzao"){ if(s.spicy>=2)sc+=2.5; if(has("zha"))sc+=1.5; if(has("tian"))sc+=1; }
+  else if(c.mood==="pilei"){ if(has("tang"))sc+=2.5; if(has("qingdan"))sc+=1; if(s.speed==="fast")sc+=1; if(has("zha"))sc-=1.5; }
+  else if(c.mood==="emo"){ if(has("tian"))sc+=2; if(has("tang"))sc+=1.5; if(has("zha"))sc+=0.5; }
+  else if(c.mood==="qingzhu"){ if(has("ju"))sc+=2.5; if(has("rou"))sc+=1.5; if(s.price!=null&&s.price>=40)sc+=0.5; }
+  if(c.people==="group"){ if(has("ju"))sc+=2; } else { if(has("ju"))sc-=0.5; }
+  if(s.open==="night"){
+    if(c.hour<17){ sc-=6; notes.push("夜市摊，17:30后才出摊，现在去可能扑空"); }
+    else if(c.hour>=23){ sc-=3; notes.push("深夜了，部分摊位可能收摊"); }
+  }
+  if(s.open==="meal"){
+    const ok=(c.hour>=10&&c.hour<14)||(c.hour>=16&&c.hour<19);
+    if(!ok){ sc-=3.5; notes.push("食堂饭点（10–14 / 16–19点）去最稳"); }
+  }
+  /* 评价数据辅助：高德评分越高越加分 */
+  if(s.rating) sc+=(s.rating-3.8)*1.5;
+  /* 距离越近越加分 */
+  const d=shopDistMeters(s);
+  if(d!=null) sc+=Math.max(0,1.5-d/3000);
+  if(s.price==null) notes.push("人均价格未知，预算不限时才会推它");
+  if(s.live&&!s.rating) notes.push("该店暂无高德评分");
+  sc+=Math.random()*1.2;
+  return {s,sc,notes};
+}
+function candidates(c){ return allShops().map(s=>scoreShop(s,c)).filter(Boolean).sort((a,b)=>b.sc-a.sc); }
+function reasonText(s,c){
+  const parts=[];
+  if(c.band==="cold") parts.push(c.temp!=null?`外面只有${c.temp}°C`:"外面冷得很");
+  else if(c.band==="cool") parts.push("天气有点凉");
+  else if(c.band==="hot") parts.push(c.temp!=null?`${c.temp}°C 挺热`:"天挺热");
+  if(c.rain) parts.push("还下着雨");
+  const m=MOODS.find(x=>x.k===c.mood); if(m&&m.line)parts.push(m.line);
+  const want=c.tags.map(t=>TAGS[t].short); if(want.length)parts.push("你想"+want.join("、"));
+  if(s.rating) parts.push(`评分${s.rating}`);
+  const head=parts.length?parts.join("，")+" → ":"";
+  return head+s.highlight;
+}
+
+/* ================= 推荐与结果 ================= */
+function pick(){
+  const c=getCtx(); const list=candidates(c);
+  if(!list.length){ S.result={empty:true}; renderResult(); return; }
+  S.result={top:list[0],alts:list.slice(1,3),ctx:c}; renderResult();
+  document.getElementById("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function again(){
+  if(S.result&&S.result.top) S.excluded.push(S.result.top.s.id);
+  const c=getCtx(); const list=candidates(c);
+  if(!list.length){ S.excluded=[]; toast("都换过一轮啦，重新来"); return pick(); }
+  S.result={top:list[0],alts:list.slice(1,3),ctx:c}; renderResult();
+}
+function chooseAlt(id){
+  const c=getCtx(); const list=candidates(c);
+  const hit=list.find(x=>x.s.id===id); if(!hit)return;
+  S.result={top:hit,alts:list.filter(x=>x.s.id!==id).slice(0,2),ctx:c}; renderResult();
+}
+function eatIt(){
+  if(!S.result||!S.result.top)return;
+  const s=S.result.top.s;
+  DB.history.unshift({name:s.name,area:s.area,ts:Date.now(),mood:S.mood||"",wx:S.wx?`${S.wx.temperature_2m}°C`:""});
+  DB.history=DB.history.slice(0,30); saveDB(); toast("已记录，吃好！🎉");
+}
+function hateIt(){
+  if(!S.result||!S.result.top)return;
+  const s=S.result.top.s;
+  if(!DB.blacklist.includes(s.name)){ DB.blacklist.push(s.name); saveDB(); }
+  toast("已拉黑，以后不推它"); again();
+}
+function slot(){
+  const c=getCtx(); const list=candidates(c).slice(0,8);
+  if(!list.length){ S.result={empty:true}; renderResult(); return; }
+  const ov=document.getElementById("slot"),nm=document.getElementById("slotname");
+  ov.classList.add("show"); let n=0;
+  const iv=setInterval(()=>{
+    nm.textContent=list[Math.floor(Math.random()*list.length)].s.name; n++;
+    if(n>24){
+      clearInterval(iv); ov.classList.remove("show");
+      const hit=list[Math.floor(Math.random()*list.length)];
+      S.result={top:hit,alts:list.filter(x=>x!==hit).slice(0,2),ctx:c}; renderResult();
+      document.getElementById("result").scrollIntoView({behavior:"smooth",block:"nearest"});
+    }
+  },65);
+}
+function renderResult(){
+  const box=document.getElementById("result");
+  if(!S.result){ box.innerHTML=""; return; }
+  if(S.result.empty){
+    box.innerHTML='<div class="panel empty">条件太苛刻啦😅 放宽预算、少选要求、扩大搜索半径，或清一下不想吃名单。<br><button class="subbtn" onclick="resetCond()">重置全部条件</button></div>';
+    return;
+  }
+  const {top,alts,ctx}=S.result; const s=top.s;
+  const tagchips=s.tags.map(t=>`<span class="mini">${TAGLABEL[t]?TAGLABEL[t].t.replace(/^\S+\s*/,""):esc(t)}</span>`).join("")+(s.spicy>0?`<span class="mini">辣度${"🌶".repeat(s.spicy)}</span>`:"");
+  box.innerHTML=`
+    <div class="topcard">
+      <span class="badge">就它了？</span>${srcBadge(s)}
+      <h2>${esc(s.name)}</h2>
+      <div class="meta"><span>📍 ${esc(s.area)}</span><span class="dist">${esc(shopDistText(s))}</span><b>💰 ${esc(s.priceText)}</b><span>${s.open==="night"?"🌙 夜市摊":s.open==="meal"?"🏫 食堂":"🕐 常规营业"}</span></div>
+      ${s.rating?`<div class="rating">⭐ 高德评分 ${s.rating}${s.price?` · 人均¥${s.price}`:""}（评价数据辅助推荐）</div>`:""}
+      <div class="desc">${esc(s.desc)}</div>
+      ${s.dishes&&s.dishes.length?`<div class="dishes">🍽 特色菜：${esc(s.dishes.join("、"))}</div>`:""}
+      <div class="tagline">${tagchips}</div>
+      <div class="reason" style="margin-top:9px">💡 ${esc(reasonText(s,ctx))}</div>
+      ${top.notes.map(n=>`<div class="note">⚠ ${esc(n)}</div>`).join("")}
+      <div class="btnrow">
+        <button class="yes" onclick="eatIt()">✓ 就它了</button>
+        <button onclick="again()">🔄 换一个</button>
+        <button onclick="hateIt()">🚫 不想吃</button>
+      </div>
+    </div>
+    ${alts.map(a=>`
+      <div class="alt">
+        <div class="info"><div class="n">${esc(a.s.name)}${a.s.rating?` <span style="color:#E67700;font-size:12px">⭐${a.s.rating}</span>`:""}</div><div class="m">${esc(a.s.area)} · <span class="dist">${esc(shopDistText(a.s))}</span> · ${esc(a.s.priceText)}</div></div>
+        <button onclick="chooseAlt('${a.s.id}')">选它</button>
+      </div>`).join("")}
+  `;
+}
+function resetCond(){
+  S.mood=null; S.tags=new Set(); S.budget=Infinity; S.people="solo"; S.excluded=[]; S.result=null;
+  renderPick(); renderResult();
+}
+
+/* ================= 店铺库 ================= */
+function renderShops(){
+  const areas=["全部","实时附近","南柳小吃街","创荣广场","茶山街区","温大校内","我添加的"];
+  document.getElementById("areafilter").innerHTML=areas.map(a=>`<span class="chip green ${S.areaFilter===a?'on':''}" onclick="setArea('${a}')">${a}</span>`).join("");
+  let shops=allShops();
+  if(S.areaFilter==="实时附近") shops=shops.filter(s=>s.live);
+  else if(S.areaFilter==="我添加的") shops=DB.custom;
+  else if(S.areaFilter!=="全部") shops=shops.filter(s=>s.area===S.areaFilter);
+  const groups={};
+  shops.forEach(s=>{(groups[s.area]=groups[s.area]||[]).push(s);});
+  let html="";
+  for(const area of Object.keys(groups)){
+    const dist=AREA_COORDS[area]?` · ${esc(shopDistText({area}))}`:"";
+    html+=`<div class="areatitle">📍 ${esc(area)} <span style="font-size:12px;color:var(--sub);font-weight:400">${groups[area].length}家${dist}</span></div>`;
+    for(const s of groups[area]){
+      const black=DB.blacklist.includes(s.name);
+      const isCustom=String(s.id).startsWith("u");
+      html+=`<div class="shopcard ${black?'dim':''}">
+        <div class="n">${esc(s.name)} ${srcBadge(s)} ${black?'<span class="mini" style="background:#FFE3E3;color:#E03131">已拉黑</span>':''}</div>
+        <div class="m">💰 ${esc(s.priceText)} · <span class="dist">${esc(shopDistText(s))}</span>${s.spicy>0?" · 辣度"+"🌶".repeat(s.spicy):""}</div>
+        ${s.rating?`<div class="rt">⭐ 高德评分 ${s.rating}</div>`:""}
+        <div class="d">${esc(s.desc)}</div>
+        ${s.dishes&&s.dishes.length?`<div class="sd">🍽 特色：${esc(s.dishes.join("、"))}</div>`:""}
+        <div class="tagline">${s.tags.map(t=>`<span class="mini g">${TAGLABEL[t]?TAGLABEL[t].t.replace(/^\S+\s*/,""):esc(t)}</span>`).join("")}</div>
+        <div class="ops">
+          ${s.src&&SRC[s.src]?`<a href="${SRC[s.src]}" target="_blank" rel="noopener">来源</a>`:""}
+          <button onclick="toggleBlack('${esc(s.name)}')">${black?"恢复推荐":"不想吃"}</button>
+          ${isCustom?`<button onclick="delCustom('${s.id}')">删除</button>`:""}
+        </div>
+      </div>`;
+    }
+  }
+  document.getElementById("shoplist").innerHTML=html||'<div class="panel empty">这里还没有店——配置高德key搜实时附近，或在下面添加</div>';
+  renderFormTags();
+}
+function setArea(a){ S.areaFilter=a; renderShops(); }
+function toggleBlack(name){
+  const i=DB.blacklist.indexOf(name);
+  if(i>=0)DB.blacklist.splice(i,1); else DB.blacklist.push(name);
+  saveDB(); renderShops(); renderHist();
+}
+function delCustom(id){ DB.custom=DB.custom.filter(s=>s.id!==id); saveDB(); renderShops(); toast("已删除"); }
+let formTags=new Set();
+function renderFormTags(){
+  document.getElementById("f-tags").innerHTML=CRAVE_GROUPS.map(g=>
+    `<div class="grouplabel">${g[0]}</div>`+g[1].map(k=>`<span class="chip ${formTags.has(k)?'on':''}" onclick="toggleFormTag('${k}')">${TAGS[k].t}</span>`).join("")
+  ).join("")+`<div class="grouplabel">👥 其他</div><span class="chip ${formTags.has('ju')?'on':''}" onclick="toggleFormTag('ju')">适合聚餐</span>`;
+}
+function toggleFormTag(k){ formTags.has(k)?formTags.delete(k):formTags.add(k); renderFormTags(); }
+function addShop(){
+  const name=document.getElementById("f-name").value.trim();
+  if(!name){ toast("店名不能空"); return; }
+  const pv=document.getElementById("f-price").value;
+  const price=pv===""?null:Number(pv);
+  const dishes=document.getElementById("f-dishes").value.split(/[,，、]/).map(x=>x.trim()).filter(Boolean);
+  DB.custom.push({
+    id:"u"+Date.now(), name, area:document.getElementById("f-area").value,
+    price, priceText:price==null?"价格未填":`约${price}元`,
+    tags:[...formTags], spicy:Number(document.getElementById("f-spicy").value),
+    speed:"normal", open:document.getElementById("f-open").value, cold:false,
+    desc:document.getElementById("f-desc").value.trim()||"我自己发现的店",
+    dishes, highlight:"你自己收藏的店，试试看", src:null
+  });
+  saveDB();
+  ["f-name","f-price","f-desc","f-dishes"].forEach(id=>document.getElementById(id).value="");
+  formTags=new Set(); renderShops(); toast("已加入店铺库 ✅");
+}
+
+/* ================= 记录 ================= */
+function renderHist(){
+  const list=DB.history;
+  document.getElementById("histlist").innerHTML=list.length?list.map(h=>{
+    const d=new Date(h.ts); const mood=MOODS.find(m=>m.k===h.mood);
+    return `<div class="hist"><b>${esc(h.name)}</b> <span class="t">· ${esc(h.area)}</span><div class="t">${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}${mood?" · "+mood.t:""}${h.wx?" · "+esc(h.wx):""}</div></div>`;
+  }).join(""):'<div class="empty">还没记录，选一个「就它了」试试</div>';
+  document.getElementById("blacklist").innerHTML=DB.blacklist.length?DB.blacklist.map(n=>`<span class="chip" onclick="toggleBlack('${esc(n)}')" title="点击恢复">${esc(n)} ✕</span>`).join(""):'<span style="font-size:13px;color:var(--sub)">空，在结果卡点「不想吃」会进这里</span>';
+}
+function clearHist(){ DB.history=[]; saveDB(); renderHist(); toast("记录已清空"); }
+
+/* ================= 主视图 ================= */
+function renderPick(){
+  const now=new Date();
+  const meal=now.getHours()<5?"夜宵档":now.getHours()<10?"早餐档":now.getHours()<14?"午餐档":now.getHours()<17?"下午档":now.getHours()<21?"晚餐档":"夜宵档";
+  document.getElementById("dateline").textContent=`${now.getMonth()+1}月${now.getDate()}日 周${"日一二三四五六"[now.getDay()]} ${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")} · ${meal} · ${S.loc&&S.loc.name?S.loc.name:"定位中…"}`;
+  document.getElementById("moods").innerHTML=MOODS.map(m=>`<span class="chip ${S.mood===m.k?'on':''}" onclick="setMood('${m.k}')">${m.t}</span>`).join("");
+  document.getElementById("craves").innerHTML=CRAVE_GROUPS.map(g=>
+    `<div class="grouplabel">${g[0]}</div>`+g[1].map(k=>`<span class="chip ${S.tags.has(k)?'on':''}" onclick="toggleTag('${k}')">${TAGS[k].t}</span>`).join("")
+  ).join("");
+  document.getElementById("budgets").innerHTML=BUDGETS.map(b=>`<span class="chip green ${S.budget===b.v?'on':''}" onclick="setBudget(${b.v})">${b.t}</span>`).join("");
+  document.getElementById("people").innerHTML=[["solo","🚶 一个人"],["group","👯 朋友聚餐"]].map(p=>`<span class="chip green ${S.people===p[0]?'on':''}" onclick="setPeople('${p[0]}')">${p[1]}</span>`).join("");
+}
+function setMood(k){ S.mood=S.mood===k?null:k; S.result=null; S.excluded=[]; renderPick(); renderResult(); }
+function toggleTag(k){ S.tags.has(k)?S.tags.delete(k):S.tags.add(k); S.result=null; S.excluded=[]; renderPick(); renderResult(); }
+function setBudget(v){ S.budget=v; S.result=null; S.excluded=[]; renderPick(); renderResult(); }
+function setPeople(p){ S.people=p; S.result=null; S.excluded=[]; renderPick(); renderResult(); }
+function switchTab(t){
+  S.tab=t;
+  ["pick","shops","hist"].forEach(k=>{
+    document.getElementById("view-"+k).style.display=k===t?"":"none";
+    document.getElementById("tab-"+k).classList.toggle("on",k===t);
+  });
+  if(t==="shops")renderShops();
+  if(t==="hist")renderHist();
+}
+
+/* ================= 启动 ================= */
+document.getElementById("f-key").value=DB.key||"";
+renderPick(); renderWx(); renderHist(); renderLoc(); renderLive(); loadWeather(); initLocation();
+</script>
+</body>
+</html>
